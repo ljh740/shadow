@@ -1,11 +1,10 @@
 "ABOUT_TITLE" = "关于";
-"BYPASS_VERSION" = "屏蔽版本";
-"SERVICE_VERSION" = "服务版本";
-"BUILD_DATE" = "构建日期";
-"SOFTWARE_LICENSE" = "软件许可";
 "UPDATES_HDR" = "更新";
-"PACKAGE_VERSION" = "安装包版本";
+"INSTALLED_VERSION" = "已安装版本";
 "LATEST_VERSION" = "最新版本";
+"UPDATE_STATUS" = "状态";
+"UP_TO_DATE" = "已是最新版本";
+"UPDATE_AVAILABLE" = "有可用更新";
 "CREDITS_HDR" = "致谢";
 "DEVELOPER" = "开发者";
 "VISIT_GITHUB" = "在GitHub上查看Shadow";
@@ -15,3 +14,4 @@
 
 /* your name here! */
 "TRANSLATOR" = "nehyci";
+"UNKNOWN" = "未知";

@@ -1,9 +1,6 @@
 #import <Shadow/Core+Utilities.h>
-#import <Shadow/Ruleset.h>
-#import <RootBridge.h>
 
 #import "../vendor/apple/dyld_priv.h"
-#import "../common.h"
 
 extern char*** _NSGetArgv();
 
@@ -12,6 +9,57 @@ extern char*** _NSGetArgv();
 + (NSString *)getStandardizedPath:(NSString *)path {
     if(!path) {
         return path;
+    }
+
+    // Fast path: an absolute path containing none of the sequences the
+    // standardization below transforms passes through the NSURL machinery
+    // byte-for-byte, so return it directly. Every transform the slow path
+    // can apply has a trigger here: "/." (dot components, incl. "/./" and
+    // "/../", which standardizedURL resolves), "//" (empty segments), a
+    // trailing slash, the query/fragment/parameter markers "?", "#" and ";"
+    // (URLWithString strips them from -path), percent-encoding ("%": %2e dot
+    // components, and %2f etc. that -path decodes), and the /private/var,
+    // /private/etc and /var/tmp prefixes the rewrites below target. Anything
+    // else — relative paths, tildes, scheme-like strings — also takes the
+    // slow path, which is the only code that may transform them.
+    if([path hasPrefix:@"/"]
+        && ![path hasSuffix:@"/"]
+        && ![path containsString:@"/."]
+        && ![path containsString:@"//"]
+        && ![path containsString:@"%"]
+        && ![path containsString:@"?"]
+        && ![path containsString:@"#"]
+        && ![path containsString:@";"]
+        && ![path hasPrefix:@"/private/var"]
+        && ![path hasPrefix:@"/private/etc"]
+        && ![path hasPrefix:@"/var/tmp"]) {
+        return path;
+    }
+
+    // Darwin NSURL pitfalls for adversarial absolute input: "//x" parses
+    // "x" as an authority (standardizedURL then drops it), "/../x" comes
+    // back RELATIVE, and "/.//x" cascades through both. Collapse slash/dot
+    // degeneracies to a fixpoint before handing off — the collapses feed
+    // each other ("/./.." -> "/.." -> "/", "//../x" -> "/../x" -> "/x") —
+    // NSURL keeps the remaining legitimate work (percent decoding, ?/#
+    // stripping, interior dot segments).
+    if([path hasPrefix:@"/"]) {
+        NSString* previous = nil;
+        while(![path isEqualToString:previous]) {
+            previous = path;
+            while([path hasPrefix:@"/../"]) {
+                path = [path substringFromIndex:3];
+            }
+            if([path isEqualToString:@"/.."]) {
+                path = @"/";
+            }
+            while([path containsString:@"//"]) {
+                path = [path stringByReplacingOccurrencesOfString:@"//" withString:@"/"];
+            }
+            while([path containsString:@"/./"]) {
+                path = [path stringByReplacingOccurrencesOfString:@"/./" withString:@"/"];
+            }
+        }
     }
 
     NSURL* url = [NSURL URLWithString:path];
@@ -30,6 +78,7 @@ extern char*** _NSGetArgv();
         path = [path stringByReplacingOccurrencesOfString:@"/./" withString:@"/"];
     }
 
+    // ponytail: /./ and // collapse are kept — NSURL standardizedURL preserves empty path segments.
     while([path containsString:@"//"]) {
         path = [path stringByReplacingOccurrencesOfString:@"//" withString:@"/"];
     }
@@ -37,15 +86,6 @@ extern char*** _NSGetArgv();
     if([path length] > 1) {
         if([path hasSuffix:@"/"]) {
             path = [path substringToIndex:[path length] - 1];
-        }
-
-        while([path hasSuffix:@"/."]) {
-            path = [path stringByDeletingLastPathComponent];
-        }
-        
-        while([path hasSuffix:@"/.."]) {
-            path = [path stringByDeletingLastPathComponent];
-            path = [path stringByDeletingLastPathComponent];
         }
     }
 
@@ -77,122 +117,6 @@ extern char*** _NSGetArgv();
     return mainBundle ? (__bridge NSString *)CFBundleGetIdentifier(mainBundle) : nil;
 }
 
-+ (NSDictionary *)generateDatabase {
-    // Determine dpkg info database path.
-    NSArray* dpkgInfoPaths = @[
-        @"/Library/dpkg/info",
-        @"/var/lib/dpkg/info"
-    ];
-
-    NSString* dpkgInfoPath = nil;
-
-    for(NSString* path in dpkgInfoPaths) {
-        NSString* path_r = [RootBridge getJBPath:path];
-
-        if([[NSFileManager defaultManager] fileExistsAtPath:path_r]) {
-            dpkgInfoPath = path_r;
-            break;
-        }
-    }
-
-    if(!dpkgInfoPath) {
-        return nil;
-    }
-
-    // // Load standard (built-in) ruleset.
-    // NSString* ruleset_path = [@SHADOW_RULESETS stringByAppendingPathComponent:@"StandardRules.plist"];
-    // ShadowRuleset* ruleset = [ShadowRuleset rulesetWithPath:[RootBridge getJBPath:ruleset_path]];
-
-    NSArray* db_list_skip = @[@"base.list", @"firmware-sbin.list"];
-
-    NSMutableSet* db_installed = [NSMutableSet new];
-    NSMutableSet* db_exception = [NSMutableSet new];
-    NSMutableSet* schemes = [NSMutableSet new];
-
-    // Iterate all list files in database.
-    NSArray* db_files = [[NSFileManager defaultManager] contentsOfDirectoryAtURL:[NSURL fileURLWithPath:dpkgInfoPath isDirectory:YES] includingPropertiesForKeys:@[] options:0 error:nil];
-
-    for(NSURL* db_file in db_files) {
-        if([[db_file pathExtension] isEqualToString:@"list"]) {
-            NSString* content = [NSString stringWithContentsOfURL:db_file encoding:NSUTF8StringEncoding error:nil];
-
-            if(content) {
-                // Read all lines
-                NSArray* lines = [content componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]];
-
-                for(NSString* line in lines) {
-                    NSString* path = [self getStandardizedPath:line];
-
-                    if(!path || [path length] == 0 || [path isEqualToString:@"/"]) {
-                        continue;
-                    }
-
-                    if([[path pathExtension] isEqualToString:@"app"]) {
-                        NSBundle* appBundle = [NSBundle bundleWithPath:[RootBridge getJBPath:path]];
-
-                        if(appBundle) {
-                            NSDictionary* plist = [appBundle infoDictionary];
-                            NSDictionary* urltypes = [plist objectForKey:@"CFBundleURLTypes"];
-
-                            if(urltypes) {
-                                for(NSDictionary* type in urltypes) {
-                                    NSArray* urlschemes = [type objectForKey:@"CFBundleURLSchemes"];
-
-                                    if(urlschemes) {
-                                        [schemes addObjectsFromArray:urlschemes];
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // if(ruleset && ![ruleset isPathCompliant:path]) {
-                    //     continue;
-                    // }
-                    
-                    if([db_list_skip containsObject:[db_file lastPathComponent]]) {
-                        [db_exception addObject:path];
-                    } else {
-                        [db_installed addObject:path];
-                    }
-                }
-            }
-        }
-    }
-
-    // filter installed ruleset
-    NSArray* filter_names = @[
-        @"/.",
-        @"/Library/Application Support",
-        @"/usr/lib",
-        @"/usr/libexec",
-        @"/usr/lib/system",
-        @"/var/mobile/Library/Caches",
-        @"/var/mobile/Media",
-        @"/System/Library/PrivateFrameworks/CoreEmoji.framework",
-        @"/System/Library/PrivateFrameworks/CoreEmoji.framework/SearchEngineOverrideLists",
-        @"/System/Library/PrivateFrameworks/CoreEmoji.framework/SearchModel-en",
-        @"/System/Library/PrivateFrameworks/TextInput.framework"
-    ];
-
-    [db_exception addObjectsFromArray:filter_names];
-    [db_installed minusSet:db_exception];
-
-    NSPredicate* emoji = [NSPredicate predicateWithFormat:@"SELF LIKE '/System/Library/PrivateFrameworks/CoreEmoji.framework/*.lproj'"];
-    NSPredicate* not_emoji = [NSCompoundPredicate notPredicateWithSubpredicate:emoji];
-    
-    [db_installed filterUsingPredicate:not_emoji];
-
-    return @{
-        @"RulesetInfo" : @{
-            @"Name" : @"dpkg installed files",
-            @"Author" : @"Shadow Service"
-        },
-        @"BlacklistExactPaths" : [db_installed allObjects],
-        @"BlacklistURLSchemes" : [schemes allObjects]
-    };
-}
-
 + (NSArray *)filterPathArray:(NSArray *)array restricted:(BOOL)restricted options:(NSDictionary<NSString *, id> *)options {
     Shadow* shadow = [Shadow sharedInstance];
     __block BOOL _restricted = restricted;
@@ -210,5 +134,29 @@ extern char*** _NSGetArgv();
     }];
 
     return [array objectsAtIndexes:indexes];
+}
+
+// C0-3: error factory for the file layer. Stock-looking NSCocoaErrorDomain
+// errors with the standard file userInfo keys; path and/or url may be nil.
++ (NSError *)fileErrorWithCode:(NSInteger)code path:(NSString *)path url:(NSURL *)url {
+    NSMutableDictionary* userInfo = [NSMutableDictionary new];
+
+    if(path) {
+        [userInfo setObject:path forKey:NSFilePathErrorKey];
+    }
+
+    if(url) {
+        [userInfo setObject:url forKey:NSURLErrorKey];
+    }
+
+    return [NSError errorWithDomain:NSCocoaErrorDomain code:code userInfo:userInfo];
+}
+
++ (NSError *)fileNoSuchFileErrorForPath:(NSString *)path {
+    return [self fileErrorWithCode:NSFileNoSuchFileError path:path url:nil];
+}
+
++ (NSError *)fileNoSuchFileErrorForURL:(NSURL *)url {
+    return [self fileErrorWithCode:NSFileNoSuchFileError path:url ? [url path] : nil url:url];
 }
 @end

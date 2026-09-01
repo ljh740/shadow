@@ -1,12 +1,11 @@
 #define BUNDLE_ID           "me.jjolano.shadow"
-#define MACH_SERVICE_NAME   BUNDLE_ID ".service"
 #define SHADOW_RULESETS     "/Library/Shadow/Rulesets"
 #define SHADOW_DB_PLIST     SHADOW_RULESETS "/dpkgInstalled.plist"
 #define SHADOW_PREFS_PLIST  "/var/mobile/Library/Preferences/" BUNDLE_ID ".plist"
 
-#ifdef DEBUG
-#define NSLog(...) NSLog(__VA_ARGS__)
-#else
+#import <Foundation/Foundation.h>
+
+#ifndef DEBUG
 #define NSLog(...) (void)0
 #endif
 

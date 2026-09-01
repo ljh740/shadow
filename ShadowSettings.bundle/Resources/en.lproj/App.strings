@@ -1,5 +1,14 @@
 "APP_SETTINGS" = "Application Settings";
-"APP_SETTINGS_DESC" = "Enables bypass settings for this application.";
+"APP_SETTINGS_DESC" = "Enable Shadow for this application. Shadow uses its built-in bypass profile.";
 
-"ENABLE_SHADOW" = "Enable Shadow";
 "ENABLED" = "Enabled";
+"ENABLED_GLOBAL" = "Enabled (Global)";
+
+"FOLLOW_GLOBAL" = "Follow Global Settings";
+"APP_USES_GLOBAL" = "Following the global settings. Turn off to customize this app.";
+"APP_DETECTOR_LOG" = "Detector Log";
+"APP_DETECTOR_LOG_DESC" = "Detector activity recorded in this app.";
+
+"APP_DISABLE" = "Disable for this App";
+"APP_IS_DISABLED" = "Shadow is not loaded into this application.";
+"DISABLED" = "Disabled";

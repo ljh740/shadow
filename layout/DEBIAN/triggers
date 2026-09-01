@@ -2,3 +2,8 @@ interest /var/mobile
 interest /var/jb/Applications
 interest /System
 interest /Applications
+interest /Library
+interest /usr
+interest /etc
+interest /var/db
+interest /var/lib

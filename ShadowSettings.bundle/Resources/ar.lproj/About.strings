@@ -1,12 +1,10 @@
-{
 "ABOUT_TITLE" = "حول";
-"BYPASS_VERSION" = "إصدار التخطي";
-"SERVICE_VERSION" = "إصدار الخدمة";
-"BUILD_DATE" = "تاريخ البناء";
-"SOFTWARE_LICENSE" = "ترخيص البرمجيات";
 "UPDATES_HDR" = "التحديثات";
-"PACKAGE_VERSION" = "إصدار الحزمة";
+"INSTALLED_VERSION" = "الإصدار المثبت";
 "LATEST_VERSION" = "أحدث إصدار";
+"UPDATE_STATUS" = "الحالة";
+"UP_TO_DATE" = "محدّث";
+"UPDATE_AVAILABLE" = "يتوفر تحديث";
 "CREDITS_HDR" = "الاعتمادات";
 "DEVELOPER" = "المطور";
 "VISIT_GITHUB" = "زيارة Shadow على GitHub";
@@ -14,4 +12,4 @@
 "LOCALIZATION_HDR" = "المترجم";
 "VISIT_CHANGELOG" = "عرض أحدث التغييرات";
 "TRANSLATOR" = "iA7myd";
-}
+"UNKNOWN" = "غير معروف";

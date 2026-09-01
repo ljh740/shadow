@@ -1,15 +1,31 @@
-{
 "GLOBAL_SETTINGS" = "الإعدادات العامة";
-"ALWAYS_ON" = "التشغيل دائمًا";
-"ALWAYS_ON_DESC" = "محاولات لتخطي كشف الجيلبريك في جميع التطبيقات افتراضيًا. ليس له تأثير على التطبيقات التي لديها إعداداتها الخاصة.";
+"ALWAYS_ON" = "التفعيل في جميع التطبيقات";
+"ALWAYS_ON_DESC" = "تفعيل Shadow في جميع التطبيقات افتراضيًا. إعدادات التطبيقات الفردية تلغي هذا الإعداد.";
 "BYPASS_SETTINGS" = "إعدادات التخطي";
 "BYPASS_SETTINGS_DESC" = "اضبط قوة تخطي كشف الجيلبريك. قد يتأثر أداء التطبيق.";
 "ROOT_APP_SETTINGS" = "إعدادات التطبيق";
-"ROOT_APP_SETTINGS_DESC" = "إعدادات التطبيقات الخاصة بها سيتم تطبيقها فوق الإعداد العام إذا كان مفعلًا.";
+"ROOT_APP_SETTINGS_DESC" = "اختر التطبيقات التي يجب تشغيل Shadow فيها.";
 "APPLICATIONS" = "التطبيقات";
 "RESPRING" = "إعادة تشغيل واجهة النظام";
+"RESPRING_PROMPT" = "سيؤدي هذا إلى إعادة تشغيل SpringBoard";
 "RESET" = "إعادة تعيين الإعدادات";
-"RESET_PROMPT" = "سيؤدي هذا إلى إعادة تعيين كل إعدادات Shadow";
+"RESET_PROMPT" = "سيؤدي هذا إلى إعادة تعيين كل إعدادات Shadow وإعادة تشغيل SpringBoard";
 "RESET_CANCEL" = "إلغاء";
 "ROOT_ABOUT" = "حول";
-}
+
+"ROOT_DETECTOR_LOG" = "سجل كاشف الجيلبريك";
+
+"TOOLS_HDR" = "أدوات";
+"EXPORT_SETTINGS" = "تصدير الإعدادات";
+"IMPORT_SETTINGS" = "استيراد الإعدادات";
+"APPS_ENABLED_FMT" = "%ld مفعّل";
+"APPS_ALL_ENABLED" = "جميع التطبيقات مفعّلة";
+"APPS_CUSTOMIZED_FMT" = "%ld مخصص";
+"IMPORT_CONFIRM_TITLE" = "استيراد الإعدادات؟";
+"IMPORT_CONFIRM_MSG" = "سيستبدل هذا جميع الإعدادات الحالية بالملف المحدد.";
+"IMPORT_CONFIRM" = "استيراد";
+"IMPORT_CANCEL" = "إلغاء";
+"IMPORT_BAD_FILE" = "الملف المحدد ليس نسخة احتياطية صالحة لإعدادات Shadow.";
+"IMPORT_APPLIED" = "تم استيراد الإعدادات. أعد التشغيل للتطبيق.";
+"IMPORT_OK" = "حسنًا";
+"APPS_EXCLUDED_FMT" = "جميع التطبيقات مفعّلة · %ld مستثنى";
